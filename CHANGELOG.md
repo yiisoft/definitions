@@ -2,7 +2,7 @@
 
 ## 3.4.3 under development
 
-- no changes in this release.
+- Bug #135: Remove resolvable dependencies from the build stack in `DefinitionStorage` (@alizoj)
 
 ## 3.4.2 November 11, 2026
 

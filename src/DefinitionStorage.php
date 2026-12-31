@@ -130,9 +130,13 @@ final class DefinitionStorage
 
         $isResolvable = true;
         $building[$id] = 1;
+        $initialBuildStack = $this->buildStack;
 
         try {
             foreach ($dependencies as $dependency) {
+                // All previous dependencies are resolvable, so they should not be reported as a part of the build stack.
+                $this->buildStack = $initialBuildStack;
+
                 $parameter = $dependency->getReflection();
                 $type = $parameter->getType();
 

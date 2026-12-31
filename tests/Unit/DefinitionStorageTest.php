@@ -18,11 +18,17 @@ use Yiisoft\Definitions\Tests\Support\Circular\Egg;
 use Yiisoft\Definitions\Tests\Support\ColorInterface;
 use Yiisoft\Definitions\Tests\Support\ColorPink;
 use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithBuiltinTypeWithoutDefault;
+use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithInterfaceAndBuiltinType;
+use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithNonResolvableUnionTypeAlternative;
 use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithNonExistingSubDependency;
 use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithNonExistingDependency;
 use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithNonResolvableUnionTypes;
 use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithPrivateConstructor;
 use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithPrivateConstructorSubDependency;
+use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithResolvableAndBuiltinType;
+use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithResolvableAndNonExistingDependency;
+use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithResolvableAndNonResolvableSubDependency;
+use Yiisoft\Definitions\Tests\Support\DefinitionStorage\ServiceWithUnionAndBuiltinType;
 use Yiisoft\Definitions\Tests\Support\EngineInterface;
 use Yiisoft\Definitions\Tests\Support\EngineMarkOne;
 use Yiisoft\Definitions\Tests\Support\Mechanism;
@@ -176,6 +182,59 @@ final class DefinitionStorageTest extends TestCase
             ],
             $storage->getBuildStack(),
         );
+    }
+
+    public static function dataBuildStackDoesNotContainResolvableDependencies(): array
+    {
+        return [
+            'builtin type after resolvable dependency' => [
+                [ServiceWithResolvableAndBuiltinType::class],
+                ServiceWithResolvableAndBuiltinType::class,
+            ],
+            'non-existing class after resolvable dependency' => [
+                [ServiceWithResolvableAndNonExistingDependency::class, NonExisting::class],
+                ServiceWithResolvableAndNonExistingDependency::class,
+            ],
+            'non-resolvable sub-dependency after resolvable dependency' => [
+                [
+                    ServiceWithResolvableAndNonResolvableSubDependency::class,
+                    ServiceWithResolvableAndBuiltinType::class,
+                ],
+                ServiceWithResolvableAndNonResolvableSubDependency::class,
+            ],
+            'builtin type after resolvable union type' => [
+                [ServiceWithUnionAndBuiltinType::class],
+                ServiceWithUnionAndBuiltinType::class,
+            ],
+            'builtin type after dependency from delegate container' => [
+                [ServiceWithInterfaceAndBuiltinType::class],
+                ServiceWithInterfaceAndBuiltinType::class,
+                new SimpleContainer([EngineInterface::class => new EngineMarkOne()]),
+            ],
+            'non-resolvable union type alternatives' => [
+                [
+                    ServiceWithNonResolvableUnionTypeAlternative::class,
+                    NonExisting::class,
+                    ServiceWithResolvableAndBuiltinType::class,
+                ],
+                ServiceWithNonResolvableUnionTypeAlternative::class,
+            ],
+        ];
+    }
+
+    #[DataProvider('dataBuildStackDoesNotContainResolvableDependencies')]
+    public function testBuildStackDoesNotContainResolvableDependencies(
+        array $expected,
+        string $id,
+        ?ContainerInterface $delegateContainer = null,
+    ): void {
+        $storage = new DefinitionStorage();
+        if ($delegateContainer !== null) {
+            $storage->setDelegateContainer($delegateContainer);
+        }
+
+        $this->assertFalse($storage->has($id));
+        $this->assertSame($expected, $storage->getBuildStack());
     }
 
     public function testStrictModeDisabled(): void
