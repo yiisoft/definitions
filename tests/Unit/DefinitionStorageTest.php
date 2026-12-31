@@ -237,6 +237,31 @@ final class DefinitionStorageTest extends TestCase
         $this->assertSame($expected, $storage->getBuildStack());
     }
 
+    public static function dataBuildStackIsEmptyForResolvableDefinition(): array
+    {
+        return [
+            'union type with non-existing class' => [UnionCar::class],
+            'dependency from delegate container' => [
+                Car::class,
+                new SimpleContainer([EngineInterface::class => new EngineMarkOne()]),
+            ],
+        ];
+    }
+
+    #[DataProvider('dataBuildStackIsEmptyForResolvableDefinition')]
+    public function testBuildStackIsEmptyForResolvableDefinition(
+        string $id,
+        ?ContainerInterface $delegateContainer = null,
+    ): void {
+        $storage = new DefinitionStorage();
+        if ($delegateContainer !== null) {
+            $storage->setDelegateContainer($delegateContainer);
+        }
+
+        $this->assertTrue($storage->has($id));
+        $this->assertSame([], $storage->getBuildStack());
+    }
+
     public function testStrictModeDisabled(): void
     {
         $storage = new DefinitionStorage([], false);

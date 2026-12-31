@@ -221,6 +221,7 @@ final class DefinitionStorage
         }
 
         if ($isResolvable) {
+            $this->buildStack = $initialBuildStack;
             $this->definitions[$id] = $id;
         }
 
